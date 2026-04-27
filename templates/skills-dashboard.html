@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skills Management Dashboard</title>
+    <link rel="stylesheet" href="../static/design-tokens.css">
+    <link rel="stylesheet" href="../static/components.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            font-family: var(--font-family-base);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+        }
+
+        .header {
+            background: var(--color-background-secondary);
+            border-bottom: 1px solid var(--color-border-primary);
+            padding: var(--space-4);
+        }
+
+        .header h1 {
+            font-size: var(--font-size-2xl);
+            font-weight: 600;
+            margin-bottom: var(--space-2);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: var(--space-3);
+            align-items: center;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: var(--space-6);
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            margin-bottom: var(--space-6);
+        }
+
+        .stat-card {
+            background: var(--color-background-secondary);
+            border: 1px solid var(--color-border-primary);
+            border-radius: var(--radius-md);
+            padding: var(--space-4);
+        }
+
+        .stat-value {
+            font-size: var(--font-size-3xl);
+            font-weight: 700;
+            margin-bottom: var(--space-1);
+        }
+
+        .stat-label {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+        }
+
+        .skills-table {
+            background: var(--color-background-secondary);
+            border: 1px solid var(--color-border-primary);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: var(--space-4);
+            border-bottom: 1px solid var(--color-border-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-header h2 {
+            font-size: var(--font-size-xl);
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: var(--space-3);
+            text-align: left;
+            border-bottom: 1px solid var(--color-border-primary);
+        }
+
+        th {
+            background: var(--color-background-tertiary);
+            font-weight: 600;
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: var(--radius-full);
+            font-size: var(--font-size-xs);
+            font-weight: 600;
+        }
+
+        .status-ready {
+            background: var(--color-success-bg);
+            color: var(--color-success-fg);
+        }
+
+        .status-warning {
+            background: var(--color-warning-bg);
+            color: var(--color-warning-fg);
+        }
+
+        .status-needs-review {
+            background: var(--color-danger-bg);
+            color: var(--color-danger-fg);
+        }
+
+        .status-blocked {
+            background: var(--color-danger-bg);
+            color: var(--color-danger-fg);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: var(--space-2);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: var(--font-size-sm);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--color-background-primary);
+            border-radius: var(--radius-lg);
+            width: 90%;
+            max-width: 1200px;
+            max-height: 90vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: var(--space-4);
+            border-bottom: 1px solid var(--color-border-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: var(--font-size-xl);
+            font-weight: 600;
+        }
+
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-6);
+        }
+
+        .modal-footer {
+            padding: var(--space-4);
+            border-top: 1px solid var(--color-border-primary);
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--space-3);
+        }
+
+        .validation-section {
+            margin-bottom: var(--space-6);
+        }
+
+        .validation-section h3 {
+            font-size: var(--font-size-lg);
+            font-weight: 600;
+            margin-bottom: var(--space-3);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .validation-checks {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3);
+        }
+
+        .check-item {
+            padding: var(--space-3);
+            background: var(--color-background-secondary);
+            border-left: 3px solid var(--color-border-primary);
+            border-radius: var(--radius-sm);
+        }
+
+        .check-item.passed {
+            border-left-color: var(--color-success-fg);
+        }
+
+        .check-item.failed {
+            border-left-color: var(--color-danger-fg);
+        }
+
+        .check-item.warning {
+            border-left-color: var(--color-warning-fg);
+        }
+
+        .check-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-2);
+        }
+
+        .check-title {
+            font-weight: 600;
+            font-size: var(--font-size-sm);
+        }
+
+        .check-message {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-secondary);
+            margin-bottom: var(--space-2);
+        }
+
+        .check-fix {
+            font-size: var(--font-size-xs);
+            color: var(--color-text-tertiary);
+            background: var(--color-background-tertiary);
+            padding: var(--space-2);
+            border-radius: var(--radius-sm);
+            font-family: monospace;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--space-8);
+            color: var(--color-text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: var(--space-4);
+        }
+
+        .loading {
+            text-align: center;
+            padding: var(--space-6);
+            color: var(--color-text-secondary);
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            font-size: var(--font-size-xs);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .severity-critical {
+            background: var(--color-danger-bg);
+            color: var(--color-danger-fg);
+        }
+
+        .severity-high {
+            background: var(--color-warning-bg);
+            color: var(--color-warning-fg);
+        }
+
+        .severity-medium {
+            background: var(--color-warning-bg);
+            color: var(--color-warning-fg);
+            opacity: 0.8;
+        }
+
+        .severity-low {
+            background: var(--color-background-tertiary);
+            color: var(--color-text-secondary);
+        }
+
+        pre {
+            background: var(--color-background-tertiary);
+            padding: var(--space-3);
+            border-radius: var(--radius-sm);
+            overflow-x: auto;
+            font-size: var(--font-size-sm);
+        }
+    </style>
+</head>
+<body>
+    <script>
+        window.COMPUTER_APP = {
+            name: 'Skills Management Dashboard',
+            id: 'skills-dashboard'
+        };
+    </script>
+
+    <div class="header">
+        <h1>Skills Management Dashboard</h1>
+        <div class="header-actions">
+            <input type="text" id="searchInput" class="input" placeholder="Search skills..." style="width: 300px;">
+            <button class="btn btn-primary" onclick="scanSkills()">Scan Skills Directory</button>
+            <button class="btn btn-secondary" onclick="evaluateAll()">Evaluate All</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalSkills">0</div>
+                <div class="stat-label">Total Skills</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="readySkills" style="color: var(--color-success-fg);">0</div>
+                <div class="stat-label">Ready to Publish</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="warningSkills" style="color: var(--color-warning-fg);">0</div>
+                <div class="stat-label">Needs Review</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="blockedSkills" style="color: var(--color-danger-fg);">0</div>
+                <div class="stat-label">Blocked</div>
+            </div>
+        </div>
+
+        <div class="skills-table">
+            <div class="table-header">
+                <h2>Skills</h2>
+                <div style="display: flex; gap: var(--space-2);">
+                    <select id="statusFilter" class="input" onchange="filterSkills()">
+                        <option value="all">All Status</option>
+                        <option value="READY">Ready</option>
+                        <option value="WARNING">Warning</option>
+                        <option value="NEEDS_REVIEW">Needs Review</option>
+                        <option value="BLOCKED">Blocked</option>
+                    </select>
+                </div>
+            </div>
+            <div id="skillsTableBody"></div>
+        </div>
+    </div>
+
+    <!-- Modal for evaluation details -->
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">Evaluation Report</h2>
+                <button class="btn btn-ghost btn-icon" onclick="closeModal()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <div class="loading">Loading evaluation report...</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="exportJSON()">Export JSON</button>
+                <button class="btn btn-secondary" onclick="openFolder()">Open Folder</button>
+                <button class="btn btn-primary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SKILLS_BASE_PATH = '../../../';
+        let allSkills = [];
+        let currentSkill = null;
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            scanSkills();
+        });
+
+        async function scanSkills() {
+            // For now, hardcode known skills - in production, this would scan the directory
+            const knownSkills = [
+                'pat-manager',
+                'skill-evaluator',
+                'skill-builder',
+                'agent-builder',
+                'analyse-interactions',
+                'agent-improver',
+                'agent-validator',
+                'kb-improver',
+                'ui'
+            ];
+
+            allSkills = [];
+
+            for (const skillName of knownSkills) {
+                try {
+                    const evalPath = `${SKILLS_BASE_PATH}${skillName}/evaluation_results.json`;
+                    const response = await fetch(evalPath);
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        allSkills.push({
+                            name: skillName,
+                            path: `${SKILLS_BASE_PATH}${skillName}`,
+                            evaluation: data,
+                            hasEvaluation: true
+                        });
+                    } else {
+                        // Skill exists but no evaluation yet
+                        allSkills.push({
+                            name: skillName,
+                            path: `${SKILLS_BASE_PATH}${skillName}`,
+                            evaluation: null,
+                            hasEvaluation: false
+                        });
+                    }
+                } catch (error) {
+                    console.log(`No evaluation found for ${skillName}`);
+                    allSkills.push({
+                        name: skillName,
+                        path: `${SKILLS_BASE_PATH}${skillName}`,
+                        evaluation: null,
+                        hasEvaluation: false
+                    });
+                }
+            }
+
+            updateStats();
+            renderSkillsTable();
+        }
+
+        // HTML escaping to prevent XSS
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function updateStats() {
+            const total = allSkills.length;
+            const ready = allSkills.filter(s => s.evaluation?.overall_status === 'READY').length;
+            const warning = allSkills.filter(s => s.evaluation?.overall_status === 'WARNING').length;
+            const needsReview = allSkills.filter(s => s.evaluation?.overall_status === 'NEEDS_REVIEW').length;
+            const blocked = allSkills.filter(s => s.evaluation?.overall_status === 'BLOCKED').length;
+
+            document.getElementById('totalSkills').textContent = total;
+            document.getElementById('readySkills').textContent = ready;
+            document.getElementById('warningSkills').textContent = warning + needsReview;
+            document.getElementById('blockedSkills').textContent = blocked;
+        }
+
+        function renderSkillsTable() {
+            const container = document.getElementById('skillsTableBody');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            let filteredSkills = allSkills.filter(skill => {
+                const matchesSearch = skill.name.toLowerCase().includes(searchTerm);
+                const matchesStatus = statusFilter === 'all' ||
+                    skill.evaluation?.overall_status === statusFilter;
+                return matchesSearch && matchesStatus;
+            });
+
+            if (filteredSkills.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📋</div><p>No skills found. Click "Scan Skills Directory" to load skills.</p></div>';
+                return;
+            }
+
+            const tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Skill Name</th>
+                            <th>Status</th>
+                            <th>Last Evaluated</th>
+                            <th>Issues</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filteredSkills.map(skill => {
+                            const status = skill.evaluation?.overall_status || 'NOT_EVALUATED';
+                            const timestamp = skill.evaluation?.timestamp
+                                ? new Date(skill.evaluation.timestamp).toLocaleString()
+                                : 'Never';
+
+                            let issuesCount = 0;
+                            if (skill.evaluation?.validations?.security) {
+                                issuesCount = skill.evaluation.validations.security.total_issues || 0;
+                            }
+
+                            const statusClass = status === 'READY' ? 'status-ready' :
+                                              status === 'WARNING' ? 'status-warning' :
+                                              status === 'NEEDS_REVIEW' ? 'status-needs-review' :
+                                              status === 'BLOCKED' ? 'status-blocked' : 'status-warning';
+
+                            // Escape skill name to prevent XSS
+                            const escapedName = escapeHTML(skill.name);
+                            const escapedNameForAttr = skill.name.replace(/'/g, "\\'");
+
+                            return `
+                                <tr>
+                                    <td><strong>${escapedName}</strong></td>
+                                    <td><span class="status-badge ${statusClass}">${status.replace('_', ' ')}</span></td>
+                                    <td>${timestamp}</td>
+                                    <td>${skill.hasEvaluation ? issuesCount + ' issues' : 'N/A'}</td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            ${skill.hasEvaluation ?
+                                                `<button class="btn btn-primary btn-sm" onclick="viewReport('${escapedNameForAttr}')">View Report</button>` :
+                                                `<button class="btn btn-secondary btn-sm" onclick="evaluateSkill('${escapedNameForAttr}')">Evaluate</button>`
+                                            }
+                                            <button class="btn btn-secondary btn-sm" onclick="openSkillFolder('${escapedNameForAttr}')">Open Folder</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            // Use safer DOM manipulation instead of innerHTML
+            const tempDiv = document.createElement('div');
+            tempDiv.insertAdjacentHTML('beforeend', tableHTML);
+            container.replaceChildren(...tempDiv.childNodes);
+        }
+
+        function filterSkills() {
+            renderSkillsTable();
+        }
+
+        function evaluateSkill(skillName) {
+            const skill = allSkills.find(s => s.name === skillName);
+            alert(`To evaluate "${skillName}", run:\n\ncd skill-evaluator/scripts\npython3 evaluator.py ../../${skillName}\n\nThen click "Scan Skills Directory" to refresh.`);
+        }
+
+        function evaluateAll() {
+            alert('To evaluate all skills, run:\n\ncd skill-evaluator/scripts\nfor skill in ../../*/; do python3 evaluator.py "$skill"; done\n\nThen click "Scan Skills Directory" to refresh.');
+        }
+
+        async function viewReport(skillName) {
+            currentSkill = allSkills.find(s => s.name === skillName);
+            if (!currentSkill || !currentSkill.evaluation) {
+                alert('No evaluation found for this skill');
+                return;
+            }
+
+            document.getElementById('modalTitle').textContent = `${skillName} - Evaluation Report`;
+            document.getElementById('reportModal').classList.add('active');
+
+            renderEvaluationReport(currentSkill.evaluation);
+        }
+
+        function renderEvaluationReport(evaluation) {
+            const modalBody = document.getElementById('modalBody');
+
+            let html = `
+                <div style="margin-bottom: var(--space-4);">
+                    <h3>Overall Status: <span class="status-badge status-${evaluation.overall_status.toLowerCase().replace('_', '-')}">${evaluation.overall_status}</span></h3>
+                    <p style="color: var(--color-text-secondary); margin-top: var(--space-2);">Evaluated: ${new Date(evaluation.timestamp).toLocaleString()}</p>
+                </div>
+            `;
+
+            // Metadata Validation
+            if (evaluation.validations.metadata) {
+                html += renderMetadataSection(evaluation.validations.metadata);
+            }
+
+            // Python Validation
+            if (evaluation.validations.python) {
+                html += renderPythonSection(evaluation.validations.python);
+            }
+
+            // UI Validation
+            if (evaluation.validations.ui) {
+                html += renderUISection(evaluation.validations.ui);
+            }
+
+            // Security Validation
+            if (evaluation.validations.security) {
+                html += renderSecuritySection(evaluation.validations.security);
+            }
+
+            // Versioning
+            if (evaluation.validations.versioning) {
+                html += renderVersioningSection(evaluation.validations.versioning);
+            }
+
+            // Cross-Validation
+            if (evaluation.validations.cross_validation) {
+                html += renderCrossValidationSection(evaluation.validations.cross_validation);
+            }
+
+            // Use safer DOM manipulation instead of innerHTML
+            const tempDiv = document.createElement('div');
+            tempDiv.insertAdjacentHTML('beforeend', html);
+            modalBody.replaceChildren(...tempDiv.childNodes);
+        }
+
+        function renderMetadataSection(metadata) {
+            const status = metadata.status === 'passed' ? 'passed' : 'failed';
+            let html = `
+                <div class="validation-section">
+                    <h3>
+                        ${getStatusIcon(status)} 📋 Metadata Validation
+                    </h3>
+                    <div class="validation-checks">
+            `;
+
+            if (metadata.checks) {
+                for (const [checkName, check] of Object.entries(metadata.checks)) {
+                    const checkStatus = check.status === 'passed' ? 'passed' : check.status === 'warning' ? 'warning' : 'failed';
+                    html += `
+                        <div class="check-item ${checkStatus}">
+                            <div class="check-header">
+                                <span class="check-title">${formatCheckName(checkName)}</span>
+                                ${check.severity ? `<span class="severity-badge severity-${check.severity}">${escapeHTML(check.severity)}</span>` : ''}
+                            </div>
+                            <div class="check-message">${escapeHTML(check.message || '')}</div>
+                            ${check.fix ? `<div class="check-fix"><strong>Fix:</strong> ${escapeHTML(check.fix)}</div>` : ''}
+                        </div>
+                    `;
+                }
+            }
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        function renderPythonSection(pythonScripts) {
+            let html = `
+                <div class="validation-section">
+                    <h3>🐍 Python Scripts Validation</h3>
+                    <div class="validation-checks">
+            `;
+
+            for (const script of pythonScripts) {
+                const status = script.status === 'passed' ? 'passed' : 'failed';
+                html += `
+                    <div class="check-item ${status}">
+                        <div class="check-header">
+                            <span class="check-title">${script.script}</span>
+                            <span class="status-badge status-${status}">${script.status}</span>
+                        </div>
+                `;
+
+                if (script.checks) {
+                    for (const [checkName, check] of Object.entries(script.checks)) {
+                        const checkStatus = check.status === 'passed' ? 'passed' : check.status === 'warning' ? 'warning' : 'failed';
+                        if (checkStatus !== 'passed') {
+                            html += `
+                                <div style="margin-top: var(--space-2); padding-left: var(--space-3); border-left: 2px solid var(--color-border-primary);">
+                                    <div><strong>${formatCheckName(checkName)}:</strong> ${check.message}</div>
+                                    ${check.fix ? `<div class="check-fix" style="margin-top: var(--space-2);">${check.fix}</div>` : ''}
+                                </div>
+                            `;
+                        }
+                    }
+                }
+
+                html += `</div>`;
+            }
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        function renderUISection(uiFiles) {
+            let html = `
+                <div class="validation-section">
+                    <h3>🎨 UI Validation</h3>
+                    <div class="validation-checks">
+            `;
+
+            for (const file of uiFiles) {
+                const status = file.status === 'passed' ? 'passed' : 'failed';
+                html += `
+                    <div class="check-item ${status}">
+                        <div class="check-header">
+                            <span class="check-title">${file.file}</span>
+                            <span class="status-badge status-${status}">${file.status}</span>
+                        </div>
+                `;
+
+                if (file.checks) {
+                    for (const [checkName, check] of Object.entries(file.checks)) {
+                        const checkStatus = check.status === 'passed' ? 'passed' : check.status === 'warning' ? 'warning' : 'failed';
+                        if (checkStatus !== 'passed') {
+                            html += `
+                                <div style="margin-top: var(--space-2); padding-left: var(--space-3); border-left: 2px solid var(--color-border-primary);">
+                                    <div><strong>${formatCheckName(checkName)}:</strong> ${check.message}</div>
+                                    ${check.fix ? `<div class="check-fix" style="margin-top: var(--space-2);">${check.fix}</div>` : ''}
+                                </div>
+                            `;
+                        }
+                    }
+                }
+
+                html += `</div>`;
+            }
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        function renderSecuritySection(security) {
+            let html = `
+                <div class="validation-section">
+                    <h3>🔒 Security Audit</h3>
+                    <div class="validation-checks">
+            `;
+
+            if (security.findings && security.findings.length > 0) {
+                for (const finding of security.findings) {
+                    html += `
+                        <div class="check-item failed">
+                            <div class="check-header">
+                                <span class="check-title">${finding.type.toUpperCase()}: ${finding.message}</span>
+                                <span class="severity-badge severity-${finding.severity}">${finding.severity}</span>
+                            </div>
+                            <div class="check-message">File: ${finding.file} (line ${finding.line})</div>
+                            ${finding.snippet ? `<pre>${escapeHtml(finding.snippet)}</pre>` : ''}
+                            ${finding.fix ? `<div class="check-fix"><strong>Fix:</strong> ${finding.fix}</div>` : ''}
+                        </div>
+                    `;
+                }
+            } else {
+                html += `<div class="check-item passed"><div class="check-message">✅ No security issues found</div></div>`;
+            }
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        function renderVersioningSection(versioning) {
+            const status = versioning.status === 'passed' ? 'passed' : versioning.status === 'warning' ? 'warning' : 'failed';
+            let html = `
+                <div class="validation-section">
+                    <h3>${getStatusIcon(status)} 📌 Versioning</h3>
+                    <div class="validation-checks">
+            `;
+
+            if (versioning.checks) {
+                for (const [checkName, check] of Object.entries(versioning.checks)) {
+                    const checkStatus = check.status === 'passed' ? 'passed' : check.status === 'warning' ? 'warning' : 'failed';
+                    html += `
+                        <div class="check-item ${checkStatus}">
+                            <div class="check-header">
+                                <span class="check-title">${formatCheckName(checkName)}</span>
+                                ${check.severity ? `<span class="severity-badge severity-${check.severity}">${escapeHTML(check.severity)}</span>` : ''}
+                            </div>
+                            <div class="check-message">${escapeHTML(check.message || '')}</div>
+                            ${check.fix ? `<div class="check-fix"><strong>Fix:</strong> ${escapeHTML(check.fix)}</div>` : ''}
+                        </div>
+                    `;
+                }
+            }
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        function renderCrossValidationSection(crossValidation) {
+            let html = `
+                <div class="validation-section">
+                    <h3>🧪 Documentation Drift Detection</h3>
+                    <div class="validation-checks">
+            `;
+
+            if (crossValidation && crossValidation.length > 0) {
+                for (const issue of crossValidation) {
+                    html += `
+                        <div class="check-item failed">
+                            <div class="check-header">
+                                <span class="check-title">${issue.type}: ${issue.message}</span>
+                                <span class="severity-badge severity-${issue.severity.toLowerCase()}">${issue.severity}</span>
+                            </div>
+                            ${issue.details && issue.details.length > 0 ? `<div class="check-message">Details: ${issue.details.join(', ')}</div>` : ''}
+                            ${issue.fix ? `<div class="check-fix"><strong>Fix:</strong> ${issue.fix}</div>` : ''}
+                        </div>
+                    `;
+                }
+            } else {
+                html += `<div class="check-item passed"><div class="check-message">✅ No documentation drift detected - code matches documentation!</div></div>`;
+            }
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        function getStatusIcon(status) {
+            if (status === 'passed') return '✅';
+            if (status === 'warning') return '⚠️';
+            if (status === 'failed') return '❌';
+            return '❓';
+        }
+
+        function formatCheckName(name) {
+            return name.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function closeModal() {
+            document.getElementById('reportModal').classList.remove('active');
+        }
+
+        function exportJSON() {
+            if (!currentSkill || !currentSkill.evaluation) {
+                alert('No evaluation data to export');
+                return;
+            }
+
+            const json = JSON.stringify(currentSkill.evaluation, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentSkill.name}-evaluation.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function openFolder() {
+            if (!currentSkill) return;
+            alert(`Skill folder: ${currentSkill.path}\n\nTo open in Finder:\nopen "${currentSkill.path}"`);
+        }
+
+        function openSkillFolder(skillName) {
+            const skill = allSkills.find(s => s.name === skillName);
+            if (!skill) return;
+            alert(`Skill folder: ${skill.path}\n\nTo open in Finder:\nopen "${skill.path}"`);
+        }
+    </script>
+</body>
+</html>
